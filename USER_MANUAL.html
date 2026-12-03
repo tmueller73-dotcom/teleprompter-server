@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Teleprompter — User Manual</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --border: #cbd5e1;
+      --bg-soft: #f8fafc;
+      --bg-code: #f1f5f9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 24px 72px;
+      background: #eef2f6;
+      color: var(--ink);
+      font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 48px 56px;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+    }
+    .print-bar {
+      max-width: 860px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .print-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .print-btn:hover { background: #1e40af; }
+    h1 {
+      margin-top: 0;
+      font-size: 28px;
+      color: #0f172a;
+      border-bottom: 3px solid var(--accent);
+      padding-bottom: 12px;
+    }
+    h2 {
+      margin-top: 32px;
+      font-size: 20px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      page-break-after: avoid;
+    }
+    h3 {
+      margin-top: 22px;
+      font-size: 15.5px;
+      color: #1e293b;
+      page-break-after: avoid;
+    }
+    p, li { font-size: 14.5px; color: #1e293b; }
+    ul, ol { padding-left: 24px; }
+    li { margin-bottom: 6px; }
+    hr { border: none; border-top: 1px solid #e2e8f0; margin: 28px 0; }
+    code {
+      background: var(--bg-code);
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 0.9em;
+      color: #0f172a;
+    }
+    blockquote {
+      margin: 16px 0;
+      padding: 12px 16px;
+      background: #eff6ff;
+      border-left: 4px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+    }
+    blockquote p { margin: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 13.5px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #1e293b;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td { background: var(--bg-soft); }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .print-bar { display: none; }
+      .page { box-shadow: none; padding: 0; max-width: 100%; border-radius: 0; }
+      h2 { page-break-before: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  <main class="page">
+    <h1>Studio Teleprompter — User Manual</h1>
+<p>Welcome to <strong>Studio Teleprompter</strong>, a local-network multi-device teleprompter built for studios, broadcasts, and video shoots. One Windows PC hosts the scripts, and any number of PCs, iPads, or phones on the same Wi-Fi network can connect simultaneously as an <strong>Operator</strong>, <strong>Prompter Display</strong>, or <strong>Handheld Remote</strong>.</p>
+<hr>
+<h2>1. Quick Start (2 Minutes)</h2>
+<h3>Starting the Server on the Host PC</h3>
+<ol>
+<li>Open the <code>Teleprompter</code> folder on the Windows PC.</li>
+<li>Double-click <strong><code>start-teleprompter.bat</code></strong>.<ul>
+<li>A black server window will open showing the PC&#39;s local network address (for example: <code>http://10.10.10.70:3000</code>). <strong>Keep this window open</strong> while using the teleprompter.</li>
+<li>Your web browser will automatically open to the <strong>Studio Hub</strong> (<code>http://localhost:3000</code>).</li>
+</ul>
+</li>
+<li><strong>First-time Firewall Prompt</strong>: If Windows Defender Firewall pops up, check <strong>Private networks</strong> and click <strong>Allow access</strong>. This lets iPads on your Wi-Fi connect to the PC.</li>
+</ol>
+<h3>Connecting an iPad or Phone</h3>
+<ol>
+<li>Make sure the iPad/phone is on the <strong>same Wi-Fi network</strong> as the Windows PC.</li>
+<li>On the PC, click <strong>Pair iPad / QR</strong> (in the Studio Hub or top bar of the Operator view).</li>
+<li>Choose whether you want the iPad to open <strong>Prompter Display</strong>, <strong>Handheld Remote</strong>, or the <strong>Studio Hub</strong>.</li>
+<li>Point the iPad&#39;s Camera app at the <strong>QR code</strong> and tap the link banner.<ul>
+<li><em>Tip:</em> On iPad Safari, tap <strong>Share → Add to Home Screen</strong> if you want a full-screen app icon without browser toolbars.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2>2. Understanding the Three Roles</h2>
+<p>Every script can be opened in three synchronized views at the same time:</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Best Device</th>
+<th>What It Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Operator</strong></td>
+<td>Host PC (or Producer iPad)</td>
+<td>Full script library, show rundowns, live rich-text editor, inset mirrored preview, playback controls, typography settings, connected-device controls, and PIN lock.</td>
+</tr>
+<tr>
+<td><strong>Prompter Display</strong></td>
+<td>On-Rig iPad or Secondary Monitor</td>
+<td>Clean, distraction-free full-screen scrolling text with per-device H/V mirroring, eye-line guide, 3-2-1 countdown, screen wake lock, and touch lock.</td>
+</tr>
+<tr>
+<td><strong>Handheld Remote</strong></td>
+<td>Producer / Talent iPad or Phone</td>
+<td>Oversized touch-friendly <strong>PLAY/PAUSE</strong>, <strong>REVERSE</strong>, speed slider, <strong>Touch Jog/Scrub Pad</strong>, cue quick-jump buttons, and rundown segment switching.</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Operator Guide</h2>
+<h3>Managing Scripts &amp; File Import/Export</h3>
+<ul>
+<li><strong>Create a Script</strong>: Click <strong>+ New</strong> in the left <strong>SCRIPTS</strong> panel (or from the Hub).</li>
+<li><strong>Rename a Script</strong>: Click the script title in the top-left bar, type a new name, and click outside to save.</li>
+<li><strong>Import Scripts</strong>: Click <strong>Import</strong> and choose any <strong><code>.docx</code> (Word), <code>.txt</code>, <code>.md</code>, <code>.pdf</code>, or <code>.rtf</code></strong> file. Formatting (bold, italic, underline, paragraphs) is preserved automatically.</li>
+<li><strong>Export / Backup</strong>: Click <strong><code>.DOCX</code></strong> or <strong><code>.TXT</code></strong> at the bottom of the left sidebar to download a copy of the current script.</li>
+<li><strong>Switching Scripts</strong>: Clicking another script in the left sidebar automatically switches all connected Prompter Displays and Handheld Remotes to that script.</li>
+</ul>
+<h3>Using Show Rundowns (Playlists)</h3>
+<p>Use a Rundown to chain multiple scripts/segments together for a full show:</p>
+<ol>
+<li>From the <strong>Studio Hub</strong>, click <strong>+ New Rundown</strong> to create a playlist.</li>
+<li>In the <strong>Operator</strong> view, switch the left sidebar tab to <strong>RUNDOWN</strong>.</li>
+<li>Use the <strong>+ Add script to rundown...</strong> dropdown at the bottom to add segments.</li>
+<li>Use the <strong>Up / Down</strong> arrows to reorder segments, or click any segment to push it live to every connected iPad.</li>
+</ol>
+<h3>Editing Scripts Live (Even While Rolling!)</h3>
+<ul>
+<li>You can edit text in the center editor <strong>while the teleprompter is rolling</strong>. Changes automatically sync to all connected displays within ~0.2 seconds.</li>
+<li><strong>Formatting Toolbar</strong>:<ul>
+<li><strong>B / I / U</strong>: Bold, Italic, Underline.</li>
+<li><strong>Palette / Highlighter</strong>: Change text color or highlight key phrases.</li>
+<li><strong>CAPS</strong>: Toggle ALL CAPS display on all Prompter Displays without changing the underlying text.</li>
+<li><strong>Cue Marker</strong>: Inserts a blue quick-jump bookmark (e.g., <code>[INTRO]</code>, <code>[CAMERA 2]</code>, <code>[SEGMENT 2]</code>). Every cue marker automatically appears as a clickable jump button on both the Operator and Handheld Remote screens.</li>
+<li><strong>Speaker</strong>: Inserts a color-coded talent tag (<code>ANCHOR 1</code>, <code>ANCHOR 2</code>, <code>GUEST</code>, <code>REPORTER</code>).</li>
+<li><strong>Stage Note</strong>: Inserts a yellow bracketed production cue (e.g., <code>[PAUSE 2s]</code>, <code>[GRAPHIC UP]</code>). Stage notes are styled distinctly so talent knows not to read them aloud, and they are <strong>automatically excluded</strong> from spoken word count and remaining-time estimates.</li>
+</ul>
+</li>
+</ul>
+<h3>Playback, Timing &amp; Inset Mirror Preview (Right Panel)</h3>
+<ul>
+<li><strong>Inset Mirror Preview</strong>: Shows a live, real-time miniature view of what talent sees on the beam-splitter glass. Use the <strong>H</strong> / <strong>V</strong> buttons to preview horizontal/vertical flip, or click the <strong>Eye</strong> icon to hide/show it.</li>
+<li><strong>Play / Pause / Reverse</strong>: Start, stop, or reverse scroll direction.</li>
+<li><strong>3-2-1 Countdown</strong> (timer icon): Displays a large <code>3 - 2 - 1</code> overlay on all displays and automatically begins scrolling when it hits zero.</li>
+<li><strong>Reset to Top</strong> (rewind-arrow icon): Pauses, resets scroll to the top, and resets the elapsed timer.</li>
+<li><strong>Timers</strong>:<ul>
+<li><strong>ELAP</strong>: Elapsed rolling time (<code>MM:SS</code>).</li>
+<li><strong>REM</strong>: Estimated remaining read time based on spoken word count and current scroll speed.</li>
+</ul>
+</li>
+<li><strong>Speed Slider</strong>: Adjusts reading pace smoothly (speed <code>3.0</code> ≈ 150 words per minute).</li>
+<li><strong>Typography &amp; Eye-Line</strong>: Font size, line height, side margins, color theme (<code>White/Black</code>, <code>Yellow/Black</code>, <code>Green/Black</code>, <code>Black/White</code>), eye-line vertical position, and guide style (<code>Arrow + Band</code>, <code>Arrows Only</code>, <code>Band Only</code>, <code>None</code>) sync across all displays in real time.</li>
+</ul>
+<h3>Connected Devices &amp; Remote iPad Control</h3>
+<ul>
+<li>The <strong>CONNECTED DEVICES</strong> list at the bottom-right shows every connected PC and iPad.</li>
+<li>For any connected <strong>Prompter Display</strong>, the Operator can remotely click <strong>H</strong> (Mirror Horizontal), <strong>V</strong> (Mirror Vertical), or the <strong>Lock</strong> icon without walking over to the camera rig.</li>
+</ul>
+<h3>Studio PIN Lock (Optional)</h3>
+<ul>
+<li>Click the <strong>Lock</strong> icon in the top-right header to set a 4-digit Studio PIN.</li>
+<li>When enabled, any other PC or iPad trying to edit scripts or use Handheld Remote controls must enter the PIN. Prompter Displays remain view-only without needing to type a PIN.</li>
+</ul>
+<hr>
+<h2>4. Prompter Display Guide (On-Rig iPad / Monitor)</h2>
+<p>The Prompter Display is designed to stay clean and hands-free during a shoot.</p>
+<ul>
+<li><strong>Auto-Hiding Controls</strong>: Tap or move the mouse to reveal the bottom-right toolbar (it automatically hides after 3 seconds).</li>
+<li><strong>Mirror H / Mirror V</strong>: Flip horizontally for beam-splitter teleprompter glass (or vertically if mounted upside down). Each display remembers its own mirror setting independently.</li>
+<li><strong>Fullscreen</strong>: Click the expand icon (or add to iPad Home Screen) for edge-to-edge text.</li>
+<li><strong>Touch Lock</strong>: Tap <strong>Lock</strong> so accidental bumps or handling on the rig never trigger anything. To unlock on the iPad, <strong>press and hold</strong> the subtle <code>Locked (Hold 2s)</code> button in the bottom-right corner for 2 seconds (or unlock remotely from the Operator PC).</li>
+<li><strong>Auto-Reconnect</strong>: If Wi-Fi drops briefly, a red reconnecting banner appears; once Wi-Fi returns, the display automatically snaps back to the live scroll position.</li>
+</ul>
+<hr>
+<h2>5. Handheld Remote Guide (Controller iPad / Phone)</h2>
+<p>Ideal for a producer, director, or talent controlling their own pace over Wi-Fi:</p>
+<ul>
+<li><strong>PLAY / PAUSE</strong> &amp; <strong>REVERSE</strong>: Oversized buttons at the top for eyes-free tapping.</li>
+<li><strong>Speed Slider &amp; Presets</strong>: Drag the slider, tap <strong><code>-</code> / <code>+</code></strong> for fine steps, or tap quick presets (<code>1.5x</code>, <code>3.0x</code>, <code>4.5x</code>, <code>6.0x</code>).</li>
+<li><strong>Touch Jog / Scrub Pad</strong>: Press and drag <strong>up or down</strong> smoothly inside the jog pad to nudge or scrub the script position live.</li>
+<li><strong>Jump to Cue</strong>: Tap any cue chip (<code>INTRO</code>, <code>CAMERA 2</code>, etc.) to jump all displays directly to that section.</li>
+<li><strong>Rundown Navigation</strong>: If opened from a Show Rundown, use <strong>Prev Segment / Next Segment</strong> at the bottom to advance the entire studio to the next script.</li>
+</ul>
+<hr>
+<h2>6. Keyboard, Foot Pedal, Presenter &amp; Gamepad Controls</h2>
+<p>You can control playback from the Operator PC or Remote using a keyboard, Bluetooth presenter clicker, USB foot pedal, or Gamepad/Shuttle controller.</p>
+<blockquote>
+<p><strong>Note:</strong> Keyboard shortcuts automatically pause while your cursor is inside the text editor so you can type freely. Click outside the text editor to resume keyboard playback shortcuts.</p>
+</blockquote>
+<h3>Default Keyboard Shortcuts (Customizable)</h3>
+<p>Click the <strong>Keyboard</strong> icon in the Operator top bar to rebind any action to your preferred key, Bluetooth clicker button, or USB foot pedal:</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Default Key</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Play / Pause</td>
+<td><code>Space</code></td>
+</tr>
+<tr>
+<td>Speed Up / Slow Down</td>
+<td><code>Arrow Up</code> / <code>Arrow Down</code></td>
+</tr>
+<tr>
+<td>Toggle Reverse</td>
+<td><code>R</code></td>
+</tr>
+<tr>
+<td>Reset to Top</td>
+<td><code>Home</code></td>
+</tr>
+<tr>
+<td>Next Cue / Previous Cue</td>
+<td><code>Page Down</code> / <code>Page Up</code></td>
+</tr>
+<tr>
+<td>Start 3-2-1 Countdown</td>
+<td><code>C</code></td>
+</tr>
+<tr>
+<td>Nudge Forward / Backward</td>
+<td><code>Arrow Right</code> / <code>Arrow Left</code></td>
+</tr>
+</tbody></table>
+<h3>Gamepad / Shuttle Controller (Plug &amp; Play)</h3>
+<p>Plug in any USB/Bluetooth gamepad and press a button to activate:</p>
+<ul>
+<li><strong>A / Cross</strong>: Play / Pause</li>
+<li><strong>B / Circle</strong>: Reverse Toggle</li>
+<li><strong>X / Square</strong>: 3-2-1 Countdown</li>
+<li><strong>Y / Triangle</strong>: Reset to Top</li>
+<li><strong>LB / RB</strong>: Previous / Next Cue</li>
+<li><strong>D-Pad Up / Down</strong>: Speed Up / Slow Down</li>
+<li><strong>Left Analog Stick (Up/Down)</strong>: Smooth Jog Nudge</li>
+</ul>
+<hr>
+<h2>7. Moving to Another PC &amp; Backing Up Scripts</h2>
+<ul>
+<li><strong>100% Portable</strong>: Copy the entire <code>Teleprompter</code> folder (including <code>runtime\</code>, <code>dist\</code>, <code>node_modules\</code>, and <code>data\</code>) to any 64-bit Windows PC and double-click <strong><code>start-teleprompter.bat</code></strong>. No Node.js installation or internet connection is required.</li>
+<li><strong>Backing Up Scripts</strong>: All your saved scripts, rundowns, and settings live inside the **<code>data\</code>** folder as plain JSON files. Copy the <code>data\</code> folder to back up or transfer your script library.</li>
+</ul>
+<hr>
+<h2>8. Troubleshooting</h2>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>iPad cannot load the QR code URL</strong></td>
+<td>1. Confirm the PC and iPad are on the <strong>same Wi-Fi/LAN network</strong> (not Guest Wi-Fi with client isolation).<br>2. Make sure Windows Firewall allowed <code>node.exe</code> on <strong>Private networks</strong>.<br>3. If the PC has multiple network adapters (e.g., Ethernet + VPN), check the other LAN IPs listed at the bottom of the QR Pairing popup or in the black server window.</td>
+</tr>
+<tr>
+<td><strong>Server window says <code>EADDRINUSE</code> on port 3000</strong></td>
+<td>Studio Teleprompter is already running in another window. Close the existing black server window first, or open <code>http://localhost:3000</code> directly.</td>
+</tr>
+<tr>
+<td><strong>iPad screen goes to sleep</strong></td>
+<td>In iPad <strong>Settings → Display &amp; Brightness → Auto-Lock</strong>, set Auto-Lock to <strong>Never</strong> during shoots (Safari may restrict automatic Wake Lock on local <code>http://</code> LAN addresses).</td>
+</tr>
+<tr>
+<td><strong>Forgot the Studio PIN</strong></td>
+<td>Stop the server, open <code>data\settings.json</code> in Notepad, change <code>&quot;pinEnabled&quot;: true</code> to <code>&quot;pinEnabled&quot;: false</code>, save, and restart <code>start-teleprompter.bat</code>.</td>
+</tr>
+</tbody></table>
+
+  </main>
+</body>
+</html>
