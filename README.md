@@ -7,7 +7,7 @@ A local-network teleprompter that runs on a Windows PC and lets you use iPads, p
 - **Three synced views per script**
   - **Operator**: script library, rundowns, rich-text editor, playback controls, typography settings, a list of connected devices, and a small mirrored preview of what talent sees.
   - **Prompter Display**: a clean fullscreen view with mirroring set per device (horizontal/vertical), an eye-line guide you can move, a 3-2-1 countdown, a touch lock, and screen wake lock.
-  - **Handheld Remote**: big touch buttons for play/pause and reverse, a speed slider, a jog/scrub pad, buttons to jump to cues, and rundown next/previous.
+  - **Handheld Remote**: big touch buttons for play/pause and reverse, a speed slider, a large jog/scrub pad with a **full-screen track pad mode** (great on iPhones) and Fine/Normal/Fast sensitivity, prompter font −/+, buttons to jump to cues, and rundown next/previous.
 - **Smooth sync across devices**: each device scrolls itself from a shared, clock-synced playback state, so Wi-Fi jitter doesn't make the text jump.
 - **Edit while it's rolling**: fix a typo on the Operator PC and the change shows up on every display without losing the reading position.
 - **Script markup**: bold, italic, underline, colors, highlights, ALL CAPS, cue/bookmark markers you can jump to, color-coded speaker tags, and stage notes that aren't read aloud (they're left out of the timing).

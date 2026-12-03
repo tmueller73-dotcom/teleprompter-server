@@ -69,7 +69,7 @@ Use a Rundown to chain multiple scripts/segments together for a full show:
   - **ELAP**: Elapsed rolling time (`MM:SS`).
   - **REM**: Estimated remaining read time based on spoken word count and current scroll speed.
 - **Speed Slider**: Adjusts reading pace smoothly (speed `3.0` ≈ 150 words per minute).
-- **Typography & Eye-Line**: Font size, line height, side margins, color theme (`White/Black`, `Yellow/Black`, `Green/Black`, `Black/White`), eye-line vertical position, and guide style (`Arrow + Band`, `Arrows Only`, `Band Only`, `None`) sync across all displays in real time.
+- **Typography & Eye-Line**: Font size (up to 220px for distant or large-screen prompters), line height, side margins, color theme (`White/Black`, `Yellow/Black`, `Green/Black`, `Black/White`), eye-line vertical position, and guide style (`Arrow + Band`, `Arrows Only`, `Band Only`, `None`) sync across all displays in real time.
 
 ### Connected Devices & Remote iPad Control
 - The **CONNECTED DEVICES** list at the bottom-right shows every connected PC and iPad.
@@ -97,7 +97,10 @@ The Prompter Display is designed to stay clean and hands-free during a shoot.
 Ideal for a producer, director, or talent controlling their own pace over Wi-Fi:
 - **PLAY / PAUSE** & **REVERSE**: Oversized buttons at the top for eyes-free tapping.
 - **Speed Slider & Presets**: Drag the slider, tap **`-` / `+`** for fine steps, or tap quick presets (`1.5x`, `3.0x`, `4.5x`, `6.0x`).
-- **Touch Jog / Scrub Pad**: Press and drag **up or down** smoothly inside the jog pad to nudge or scrub the script position live.
+- **Touch Jog / Scrub Pad**: A large pad (at least a third of the screen). Press and drag **up** to advance or **down** to go back. The pad glows blue while you're dragging.
+  - **Sensitivity**: Tap **Fine**, **Normal**, or **Fast** to set how far each swipe moves the script. Each phone/iPad remembers its own setting.
+  - **Full Screen track pad**: Tap **Full Screen** to turn the whole screen into a track pad, which is ideal for iPhones and heavy manual scrolling. A **PLAY/PAUSE** button, a sensitivity toggle, and an **✕** (exit) button stay at the top, and the current position and elapsed/remaining times are shown in the middle.
+- **Prompter Font − / +**: Make the text on every Prompter Display smaller or larger (28–220px) directly from the remote.
 - **Jump to Cue**: Tap any cue chip (`INTRO`, `CAMERA 2`, etc.) to jump all displays directly to that section.
 - **Rundown Navigation**: If opened from a Show Rundown, use **Prev Segment / Next Segment** at the bottom to advance the entire studio to the next script.
 

@@ -15,6 +15,9 @@ import {
   WifiOff,
   Bookmark,
   GripHorizontal,
+  Maximize2,
+  X,
+  Type,
 } from 'lucide-react';
 import type { PlaybackState, Rundown, ScriptDocument } from '../../../shared/types';
 import {
@@ -43,6 +46,7 @@ export const RemotePage: React.FC = () => {
     pinRequired,
     setPinRequired,
     submitPin,
+    updateDisplaySettings,
   } = useStudio();
 
   const [script, setScript] = useState<ScriptDocument | null>(null);
@@ -55,6 +59,14 @@ export const RemotePage: React.FC = () => {
   // Jog wheel touch/pointer drag state
   const jogStartY = useRef<number | null>(null);
   const jogStartProgress = useRef<number>(0);
+  const [jogActive, setJogActive] = useState(false);
+  const [jogFullscreen, setJogFullscreen] = useState(false);
+  const [jogSensitivity, setJogSensitivity] = useState<number>(
+    () => Number(localStorage.getItem('remote_jogSensitivity')) || 1
+  );
+  useEffect(() => {
+    localStorage.setItem('remote_jogSensitivity', String(jogSensitivity));
+  }, [jogSensitivity]);
 
   useEffect(() => {
     if (!scriptId) return;
@@ -207,24 +219,43 @@ export const RemotePage: React.FC = () => {
     navigate(`/remote/${toScriptId}?rundown=${rundown.id}`, { replace: true });
   };
 
-  // Jog Wheel handlers
+  // Jog Wheel handlers (throttled to ~30 updates/sec to keep Wi-Fi traffic light)
+  const lastJogSend = useRef(0);
   const handleJogDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     jogStartY.current = e.clientY;
     jogStartProgress.current = liveProgress;
+    setJogActive(true);
   };
 
   const handleJogMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (jogStartY.current === null) return;
+    const now = performance.now();
+    if (now - lastJogSend.current < 33) return;
+    lastJogSend.current = now;
     const dy = e.clientY - jogStartY.current;
-    // Dragging up advances forward, dragging down rewinds
-    const deltaProgress = -dy / 450;
+    // Dragging up advances forward, dragging down rewinds.
+    // Sensitivity scales with script length so one swipe moves a similar number of lines.
+    const pixelsPerFullScript = Math.max(600, (script?.wordCount ?? 300) * 6) / jogSensitivity;
+    const deltaProgress = -dy / pixelsPerFullScript;
     const next = Math.min(1, Math.max(0, jogStartProgress.current + deltaProgress));
     sendCommand({ action: 'seek', progress: next });
   };
 
   const handleJogUp = () => {
     jogStartY.current = null;
+    setJogActive(false);
+  };
+
+  const fontSize = settings.display.fontSize;
+  const changeFont = (delta: number) =>
+    updateDisplaySettings({ fontSize: Math.min(220, Math.max(28, fontSize + delta)) });
+
+  const jogHandlers = {
+    onPointerDown: handleJogDown,
+    onPointerMove: handleJogMove,
+    onPointerUp: handleJogUp,
+    onPointerCancel: handleJogUp,
   };
 
   const remainingSec = estimateRemainingSeconds(script?.wordCount ?? 0, liveProgress, speed);
@@ -371,33 +402,141 @@ export const RemotePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Touch Jog / Scrub Wheel */}
-      <div
-        className="panel"
-        onPointerDown={handleJogDown}
-        onPointerMove={handleJogMove}
-        onPointerUp={handleJogUp}
-        onPointerCancel={handleJogUp}
-        style={{
-          height: 92,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 4,
-          touchAction: 'none',
-          background: 'linear-gradient(180deg, #161d2b 0%, #101521 50%, #161d2b 100%)',
-          cursor: 'ns-resize',
-        }}
-      >
-        <GripHorizontal size={22} color="#60a5fa" />
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-1)' }}>
-          TOUCH JOG / SCRUB PAD
+      {/* Touch Jog / Scrub Pad (large) */}
+      <div className="panel" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>TOUCH JOG / SCRUB PAD</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {[0.5, 1, 2].map((s) => (
+              <button
+                key={s}
+                className={`btn btn-sm ${jogSensitivity === s ? 'btn-active' : ''}`}
+                onClick={() => setJogSensitivity(s)}
+                title="Jog sensitivity"
+              >
+                {s === 0.5 ? 'Fine' : s === 1 ? 'Normal' : 'Fast'}
+              </button>
+            ))}
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() => setJogFullscreen(true)}
+              title="Full-screen track pad"
+            >
+              <Maximize2 size={14} /> Full Screen
+            </button>
+          </div>
         </div>
-        <div style={{ fontSize: 11, color: 'var(--text-2)' }}>
-          Drag up/down smoothly to nudge script position
+        <div
+          {...jogHandlers}
+          style={{
+            height: 'max(320px, 42vh)',
+            borderRadius: 12,
+            border: `2px solid ${jogActive ? '#3b82f6' : 'var(--border)'}`,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            touchAction: 'none',
+            background: jogActive
+              ? 'linear-gradient(180deg, #1c2a45 0%, #13203a 50%, #1c2a45 100%)'
+              : 'repeating-linear-gradient(180deg, #121826 0px, #121826 22px, #161e2e 22px, #161e2e 44px)',
+            cursor: 'ns-resize',
+          }}
+        >
+          <GripHorizontal size={34} color="#60a5fa" />
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-1)' }}>
+            Drag up ↑ to advance · Drag down ↓ to go back
+          </div>
+          <div style={{ fontSize: 13, color: 'var(--text-2)' }}>{Math.round(liveProgress * 100)}%</div>
         </div>
       </div>
+
+      {/* Prompter Font Size */}
+      <div className="panel" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Type size={18} color="#60a5fa" />
+        <span style={{ fontSize: 13, fontWeight: 700, flex: 1 }}>
+          PROMPTER FONT · {fontSize}px
+        </span>
+        <button className="btn" style={{ width: 56, height: 48 }} onClick={() => changeFont(-8)}>
+          <Minus size={20} />
+        </button>
+        <button className="btn" style={{ width: 56, height: 48 }} onClick={() => changeFont(8)}>
+          <Plus size={20} />
+        </button>
+      </div>
+
+      {/* Full-Screen Track Pad (great for iPhones) */}
+      {jogFullscreen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 150,
+            background: '#05070b',
+            display: 'flex',
+            flexDirection: 'column',
+            paddingTop: 'env(safe-area-inset-top)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          <div style={{ display: 'flex', gap: 8, padding: 10, alignItems: 'center' }}>
+            <button
+              className={`btn ${isPlaying ? 'btn-danger' : 'btn-success'}`}
+              style={{ height: 52, flex: 1, fontSize: 17 }}
+              onClick={() => sendCommand({ action: 'toggle' })}
+            >
+              {isPlaying ? <Pause size={22} /> : <Play size={22} />}
+              {isPlaying ? 'PAUSE' : 'PLAY'}
+            </button>
+            <button
+              className="btn"
+              style={{ height: 52, width: 64, fontSize: 15 }}
+              onClick={() => setJogSensitivity(jogSensitivity === 0.5 ? 1 : jogSensitivity === 1 ? 2 : 0.5)}
+              title="Sensitivity"
+            >
+              {jogSensitivity === 0.5 ? 'Fine' : jogSensitivity === 1 ? 'Norm' : 'Fast'}
+            </button>
+            <button
+              className="btn"
+              style={{ height: 52, width: 56 }}
+              onClick={() => setJogFullscreen(false)}
+              title="Exit full screen"
+            >
+              <X size={22} />
+            </button>
+          </div>
+          <div
+            {...jogHandlers}
+            style={{
+              flex: 1,
+              margin: '0 10px 10px',
+              borderRadius: 16,
+              border: `2px solid ${jogActive ? '#3b82f6' : '#1f2a3d'}`,
+              touchAction: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              background: jogActive
+                ? '#13203a'
+                : 'repeating-linear-gradient(180deg, #0d121c 0px, #0d121c 28px, #111827 28px, #111827 56px)',
+            }}
+          >
+            <GripHorizontal size={44} color="#60a5fa" />
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-1)', textAlign: 'center' }}>
+              Drag up ↑ advance · Drag down ↓ back
+            </div>
+            <div style={{ fontSize: 42, fontWeight: 800, color: '#60a5fa', fontFamily: 'monospace' }}>
+              {Math.round(liveProgress * 100)}%
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-2)' }}>
+              ELAP {formatDuration(elapsedMs / 1000)} · REM -{formatDuration(remainingSec)}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Cue Quick-Jump Buttons */}
       {cues.length > 0 && (

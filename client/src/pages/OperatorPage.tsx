@@ -834,7 +834,7 @@ export const OperatorPage: React.FC = () => {
               <input
                 type="range"
                 min={28}
-                max={120}
+                max={220}
                 value={settings.display.fontSize}
                 onChange={(e) => updateDisplaySettings({ fontSize: Number(e.target.value) })}
                 style={{ width: '100%' }}
