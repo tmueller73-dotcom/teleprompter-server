@@ -31,6 +31,7 @@ import { useStudio } from '../context/StudioContext';
 import { useHardwareControls } from '../hooks/useHardwareControls';
 import { PrompterCanvas } from '../components/PrompterCanvas';
 import { PinModal } from '../components/PinModal';
+import { ShuttleWheel } from '../components/ShuttleWheel';
 
 export const RemotePage: React.FC = () => {
   const { scriptId } = useParams<{ scriptId: string }>();
@@ -56,9 +57,12 @@ export const RemotePage: React.FC = () => {
   const [liveProgress, setLiveProgress] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
 
-  // Jog wheel touch/pointer drag state
+  // Jog wheel touch/pointer drag + inertial momentum state
   const jogStartY = useRef<number | null>(null);
   const jogStartProgress = useRef<number>(0);
+  const jogCurrentProgress = useRef<number>(0);
+  const jogSamples = useRef<Array<{ progress: number; time: number }>>([]);
+  const momentumRaf = useRef<number | null>(null);
   const [jogActive, setJogActive] = useState(false);
   const [jogFullscreen, setJogFullscreen] = useState(false);
   const [jogSensitivity, setJogSensitivity] = useState<number>(
@@ -67,6 +71,15 @@ export const RemotePage: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('remote_jogSensitivity', String(jogSensitivity));
   }, [jogSensitivity]);
+
+  const stopMomentum = useCallback(() => {
+    if (momentumRaf.current !== null) {
+      cancelAnimationFrame(momentumRaf.current);
+      momentumRaf.current = null;
+    }
+  }, []);
+
+  useEffect(() => stopMomentum, [stopMomentum]);
 
   useEffect(() => {
     if (!scriptId) return;
@@ -140,7 +153,9 @@ export const RemotePage: React.FC = () => {
     if (!playback) return;
     const tick = () => {
       const now = Date.now() + serverTimeOffset;
-      setLiveProgress(computeCurrentProgress(playback, script?.wordCount ?? 100, now));
+      if (jogStartY.current === null && momentumRaf.current === null) {
+        setLiveProgress(computeCurrentProgress(playback, script?.wordCount ?? 100, now));
+      }
       setElapsedMs(computeElapsedMs(playback, now));
     };
     tick();
@@ -151,6 +166,9 @@ export const RemotePage: React.FC = () => {
   const sendCommand = useCallback(
     (payload: Record<string, unknown>) => {
       if (!socket || !scriptId) return;
+      if (payload.action !== 'seek') {
+        stopMomentum();
+      }
       socket.emit('playback:command', {
         scriptId,
         rundownId,
@@ -158,7 +176,7 @@ export const RemotePage: React.FC = () => {
         ...payload,
       });
     },
-    [socket, scriptId, rundownId]
+    [socket, scriptId, rundownId, stopMomentum]
   );
 
   const speed = playback?.speed ?? 3.0;
@@ -219,37 +237,128 @@ export const RemotePage: React.FC = () => {
     navigate(`/remote/${toScriptId}?rundown=${rundown.id}`, { replace: true });
   };
 
-  // Jog Wheel handlers (throttled to ~30 updates/sec to keep Wi-Fi traffic light)
+  // Jog Wheel handlers with velocity tracking & iOS-style momentum coasting
   const lastJogSend = useRef(0);
   const handleJogDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
+    stopMomentum();
     jogStartY.current = e.clientY;
     jogStartProgress.current = liveProgress;
+    jogCurrentProgress.current = liveProgress;
+    jogSamples.current = [{ progress: liveProgress, time: performance.now() }];
     setJogActive(true);
   };
 
   const handleJogMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (jogStartY.current === null) return;
     const now = performance.now();
-    if (now - lastJogSend.current < 33) return;
-    lastJogSend.current = now;
     const dy = e.clientY - jogStartY.current;
     // Dragging up advances forward, dragging down rewinds.
     // Sensitivity scales with script length so one swipe moves a similar number of lines.
     const pixelsPerFullScript = Math.max(600, (script?.wordCount ?? 300) * 6) / jogSensitivity;
     const deltaProgress = -dy / pixelsPerFullScript;
     const next = Math.min(1, Math.max(0, jogStartProgress.current + deltaProgress));
-    sendCommand({ action: 'seek', progress: next });
+
+    jogCurrentProgress.current = next;
+    // Keep a rolling 100ms window of samples for accurate flick velocity
+    jogSamples.current.push({ progress: next, time: now });
+    const cutoff = now - 100;
+    while (jogSamples.current.length > 2 && jogSamples.current[0].time < cutoff) {
+      jogSamples.current.shift();
+    }
+
+    // Throttle network seeks to ~30/sec (Prompter Display smoothly interpolates at 60fps)
+    if (now - lastJogSend.current >= 30) {
+      lastJogSend.current = now;
+      setLiveProgress(next);
+      sendCommand({ action: 'seek', progress: next });
+    }
   };
 
   const handleJogUp = () => {
+    if (jogStartY.current === null) return;
+    const now = performance.now();
     jogStartY.current = null;
     setJogActive(false);
+
+    // Ensure final touch position is sent
+    let pos = jogCurrentProgress.current;
+    sendCommand({ action: 'seek', progress: pos });
+
+    // Calculate release velocity (progress units per second)
+    const samples = jogSamples.current;
+    jogSamples.current = [];
+    if (samples.length < 2) return;
+
+    const latest = samples[samples.length - 1];
+    // If finger paused > 75ms before lifting, stop cleanly without momentum
+    if (now - latest.time > 75) return;
+
+    const oldest = samples[0];
+    const dtSec = (latest.time - oldest.time) / 1000;
+    if (dtSec <= 0.005) return;
+
+    let velocity = (latest.progress - oldest.progress) / dtSec;
+    // Ignore tiny unintentional micro-jitters on lift
+    if (Math.abs(velocity) < 0.002) return;
+
+    // Exponential friction decay: slow flick eases gently to a stop,
+    // fast flick coasts further before smoothly decelerating.
+    const FRICTION = 2.8;
+    const MIN_VELOCITY = 0.0006;
+    let lastFrame = now;
+    let lastEmit = now;
+
+    const coast = (frameNow: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (frameNow - lastFrame) / 1000));
+      lastFrame = frameNow;
+
+      velocity *= Math.exp(-FRICTION * dt);
+      pos = Math.min(1, Math.max(0, pos + velocity * dt));
+      jogCurrentProgress.current = pos;
+
+      const hitEdge = (pos <= 0 && velocity < 0) || (pos >= 1 && velocity > 0);
+      const done = hitEdge || Math.abs(velocity) < MIN_VELOCITY;
+
+      if (done || frameNow - lastEmit >= 28) {
+        lastEmit = frameNow;
+        setLiveProgress(pos);
+        sendCommand({ action: 'seek', progress: pos });
+      }
+
+      if (!done) {
+        momentumRaf.current = requestAnimationFrame(coast);
+      } else {
+        momentumRaf.current = null;
+      }
+    };
+
+    momentumRaf.current = requestAnimationFrame(coast);
   };
 
   const fontSize = settings.display.fontSize;
   const changeFont = (delta: number) =>
     updateDisplaySettings({ fontSize: Math.min(220, Math.max(28, fontSize + delta)) });
+
+  const handleShuttleChange = useCallback(
+    (next: { isPlaying: boolean; speed: number; direction: 1 | -1 }) => {
+      stopMomentum();
+      if (!next.isPlaying) {
+        if (isPlaying) sendCommand({ action: 'pause' });
+        return;
+      }
+      if (next.direction !== (playback?.direction ?? 1)) {
+        sendCommand({ action: 'direction', direction: next.direction });
+      }
+      if (Math.abs(next.speed - speed) >= 0.05) {
+        sendCommand({ action: 'speed', speed: next.speed });
+      }
+      if (!isPlaying) {
+        sendCommand({ action: 'play' });
+      }
+    },
+    [isPlaying, playback?.direction, speed, sendCommand, stopMomentum]
+  );
 
   const jogHandlers = {
     onPointerDown: handleJogDown,
@@ -402,10 +511,10 @@ export const RemotePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Touch Jog / Scrub Pad (large) */}
+      {/* Touch Jog / Scrub Pad + Side-by-Side Shuttle Wheel */}
       <div className="panel" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 700 }}>TOUCH JOG / SCRUB PAD</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>TRACK PAD &amp; SHUTTLE WHEEL</span>
           <div style={{ display: 'flex', gap: 6 }}>
             {[0.5, 1, 2].map((s) => (
               <button
@@ -420,35 +529,48 @@ export const RemotePage: React.FC = () => {
             <button
               className="btn btn-sm btn-primary"
               onClick={() => setJogFullscreen(true)}
-              title="Full-screen track pad"
+              title="Full-screen track pad & shuttle wheel"
             >
               <Maximize2 size={14} /> Full Screen
             </button>
           </div>
         </div>
-        <div
-          {...jogHandlers}
-          style={{
-            height: 'max(320px, 42vh)',
-            borderRadius: 12,
-            border: `2px solid ${jogActive ? '#3b82f6' : 'var(--border)'}`,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            touchAction: 'none',
-            background: jogActive
-              ? 'linear-gradient(180deg, #1c2a45 0%, #13203a 50%, #1c2a45 100%)'
-              : 'repeating-linear-gradient(180deg, #121826 0px, #121826 22px, #161e2e 22px, #161e2e 44px)',
-            cursor: 'ns-resize',
-          }}
-        >
-          <GripHorizontal size={34} color="#60a5fa" />
-          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-1)' }}>
-            Drag up ↑ to advance · Drag down ↓ to go back
+        <div style={{ display: 'flex', gap: 10, height: 'max(320px, 42vh)' }}>
+          <div
+            {...jogHandlers}
+            style={{
+              flex: 1,
+              height: '100%',
+              borderRadius: 12,
+              border: `2px solid ${jogActive ? '#3b82f6' : 'var(--border)'}`,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              padding: 12,
+              textAlign: 'center',
+              touchAction: 'none',
+              background: jogActive
+                ? 'linear-gradient(180deg, #1c2a45 0%, #13203a 50%, #1c2a45 100%)'
+                : 'repeating-linear-gradient(180deg, #121826 0px, #121826 22px, #161e2e 22px, #161e2e 44px)',
+              cursor: 'ns-resize',
+            }}
+          >
+            <GripHorizontal size={34} color="#60a5fa" />
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-1)' }}>
+              Flick / drag up ↑ or down ↓
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-2)' }}>{Math.round(liveProgress * 100)}%</div>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--text-2)' }}>{Math.round(liveProgress * 100)}%</div>
+
+          <ShuttleWheel
+            isPlaying={isPlaying}
+            speed={speed}
+            direction={playback?.direction ?? 1}
+            onChange={handleShuttleChange}
+            width={82}
+          />
         </div>
       </div>
 
@@ -506,34 +628,44 @@ export const RemotePage: React.FC = () => {
               <X size={22} />
             </button>
           </div>
-          <div
-            {...jogHandlers}
-            style={{
-              flex: 1,
-              margin: '0 10px 10px',
-              borderRadius: 16,
-              border: `2px solid ${jogActive ? '#3b82f6' : '#1f2a3d'}`,
-              touchAction: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              background: jogActive
-                ? '#13203a'
-                : 'repeating-linear-gradient(180deg, #0d121c 0px, #0d121c 28px, #111827 28px, #111827 56px)',
-            }}
-          >
-            <GripHorizontal size={44} color="#60a5fa" />
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-1)', textAlign: 'center' }}>
-              Drag up ↑ advance · Drag down ↓ back
+          <div style={{ flex: 1, display: 'flex', gap: 10, margin: '0 10px 10px', minHeight: 0 }}>
+            <div
+              {...jogHandlers}
+              style={{
+                flex: 1,
+                borderRadius: 16,
+                border: `2px solid ${jogActive ? '#3b82f6' : '#1f2a3d'}`,
+                touchAction: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                padding: 14,
+                background: jogActive
+                  ? '#13203a'
+                  : 'repeating-linear-gradient(180deg, #0d121c 0px, #0d121c 28px, #111827 28px, #111827 56px)',
+              }}
+            >
+              <GripHorizontal size={44} color="#60a5fa" />
+              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text-1)', textAlign: 'center' }}>
+                Flick / drag up ↑ or down ↓
+              </div>
+              <div style={{ fontSize: 42, fontWeight: 800, color: '#60a5fa', fontFamily: 'monospace' }}>
+                {Math.round(liveProgress * 100)}%
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--text-2)' }}>
+                ELAP {formatDuration(elapsedMs / 1000)} · REM -{formatDuration(remainingSec)}
+              </div>
             </div>
-            <div style={{ fontSize: 42, fontWeight: 800, color: '#60a5fa', fontFamily: 'monospace' }}>
-              {Math.round(liveProgress * 100)}%
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--text-2)' }}>
-              ELAP {formatDuration(elapsedMs / 1000)} · REM -{formatDuration(remainingSec)}
-            </div>
+
+            <ShuttleWheel
+              isPlaying={isPlaying}
+              speed={speed}
+              direction={playback?.direction ?? 1}
+              onChange={handleShuttleChange}
+              width={86}
+            />
           </div>
         </div>
       )}

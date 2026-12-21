@@ -63,6 +63,7 @@ export const PrompterCanvas: React.FC<PrompterCanvasProps> = ({
         height: '100%',
         overflow: 'hidden',
         userSelect: 'none',
+        containerType: 'size',
       }}
     >
       {/* Movable Eye-Line Guide */}
@@ -163,8 +164,8 @@ export const PrompterCanvas: React.FC<PrompterCanvasProps> = ({
         <div
           className="prompter-content"
           style={{
-            paddingTop: `${displaySettings.eyeLinePosition}vh`,
-            paddingBottom: '75vh',
+            paddingTop: `max(0px, calc(${displaySettings.eyeLinePosition}cqh - 0.6em))`,
+            paddingBottom: '75cqh',
             paddingLeft: `${displaySettings.marginX}%`,
             paddingRight: `${displaySettings.marginX}%`,
             fontSize: `${scaledFontSize}px`,

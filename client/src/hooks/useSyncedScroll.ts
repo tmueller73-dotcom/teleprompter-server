@@ -27,16 +27,43 @@ export function useSyncedScroll({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const rafRef = useRef<number | null>(null);
+  const displayedProgressRef = useRef<number | null>(null);
+  const lastScriptIdRef = useRef<string | null>(null);
 
-  // Smooth 60fps requestAnimationFrame loop
+  // Smooth 60fps requestAnimationFrame loop with exponential motion damping
   useEffect(() => {
     if (!playback) return;
 
+    // Reset displayed progress immediately when switching scripts
+    if (lastScriptIdRef.current !== playback.scriptId) {
+      lastScriptIdRef.current = playback.scriptId;
+      displayedProgressRef.current = playback.anchorProgress;
+    } else if (displayedProgressRef.current === null) {
+      displayedProgressRef.current = playback.anchorProgress;
+    }
+
     let lastUiTick = 0;
+    let lastFrameTime = performance.now();
 
     const tick = (frameTime: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (frameTime - lastFrameTime) / 1000));
+      lastFrameTime = frameTime;
+
       const serverNow = Date.now() + serverTimeOffset;
-      const prog = computeCurrentProgress(playback, wordCount, serverNow);
+      const targetProg = computeCurrentProgress(playback, wordCount, serverNow);
+
+      // Smoothly damp displayed progress toward targetProg to eliminate Wi-Fi packet stutter
+      // during manual track-pad scrolling and momentum coasting.
+      const current = displayedProgressRef.current ?? targetProg;
+      const diff = targetProg - current;
+      let nextDisplayed = targetProg;
+
+      if (Math.abs(diff) > 0.00005 && Math.abs(diff) < 0.35) {
+        const dampingRate = playback.isPlaying ? 22 : 16;
+        const alpha = 1 - Math.exp(-dampingRate * dt);
+        nextDisplayed = current + diff * alpha;
+      }
+      displayedProgressRef.current = nextDisplayed;
 
       // Countdown calculation
       let cd: number | null = null;
@@ -48,21 +75,22 @@ export function useSyncedScroll({
       const el = containerRef.current;
       if (el) {
         const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-        el.scrollTop = prog * maxScroll;
+        el.scrollTop = nextDisplayed * maxScroll;
       }
 
       // Update React HUD state at ~10Hz so timers & progress bars stay crisp without jank
       if (frameTime - lastUiTick > 100) {
         lastUiTick = frameTime;
-        setLiveProgress(prog);
+        setLiveProgress(nextDisplayed);
         setElapsedMs(computeElapsedMs(playback, serverNow));
         setCountdownSec(cd);
       }
 
-      if (playback.isPlaying || cd !== null) {
+      const stillSettling = Math.abs(targetProg - nextDisplayed) > 0.00005;
+      if (playback.isPlaying || cd !== null || stillSettling) {
         rafRef.current = requestAnimationFrame(tick);
       } else {
-        setLiveProgress(prog);
+        setLiveProgress(targetProg);
         setElapsedMs(computeElapsedMs(playback, serverNow));
         setCountdownSec(null);
       }
@@ -91,6 +119,7 @@ export function useSyncedScroll({
     const maxScroll = Math.max(1, container.scrollHeight - container.clientHeight);
     const exactProgress = Math.min(1, Math.max(0, desiredScrollTop / maxScroll));
 
+    displayedProgressRef.current = exactProgress;
     container.scrollTop = desiredScrollTop;
     setLiveProgress(exactProgress);
     if (onComputedSeek) {

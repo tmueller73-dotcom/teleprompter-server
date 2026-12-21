@@ -8,7 +8,7 @@ Welcome to **Studio Teleprompter**, a local-network multi-device teleprompter bu
 
 ### Starting the Server on the Host PC
 1. Open the `Teleprompter` folder on the Windows PC.
-2. Double-click **`start-teleprompter.bat`**.
+2. Double-click **`StudioTeleprompter.exe`** (or **`start-teleprompter.bat`**).
    - A black server window will open showing the PC's local network address (for example: `http://10.10.10.70:3000`). **Keep this window open** while using the teleprompter.
    - Your web browser will automatically open to the **Studio Hub** (`http://localhost:3000`).
 3. **First-time Firewall Prompt**: If Windows Defender Firewall pops up, check **Private networks** and click **Allow access**. This lets iPads on your Wi-Fi connect to the PC.
@@ -97,9 +97,11 @@ The Prompter Display is designed to stay clean and hands-free during a shoot.
 Ideal for a producer, director, or talent controlling their own pace over Wi-Fi:
 - **PLAY / PAUSE** & **REVERSE**: Oversized buttons at the top for eyes-free tapping.
 - **Speed Slider & Presets**: Drag the slider, tap **`-` / `+`** for fine steps, or tap quick presets (`1.5x`, `3.0x`, `4.5x`, `6.0x`).
-- **Touch Jog / Scrub Pad**: A large pad (at least a third of the screen). Press and drag **up** to advance or **down** to go back. The pad glows blue while you're dragging.
+- **Track Pad & Side-by-Side Shuttle Wheel**:
+  - **Track Pad**: A large pad (at least a third of the screen). Press and drag **up** to advance or **down** to go back, with **iOS-style momentum**: a slow flick eases gently to a stop, a fast flick coasts further before decelerating smoothly, and touching the pad again catches and stops it immediately. Motion is smoothed at 60fps on every Prompter Display.
   - **Sensitivity**: Tap **Fine**, **Normal**, or **Fast** to set how far each swipe moves the script. Each phone/iPad remembers its own setting.
-  - **Full Screen track pad**: Tap **Full Screen** to turn the whole screen into a track pad, which is ideal for iPhones and heavy manual scrolling. A **PLAY/PAUSE** button, a sensitivity toggle, and an **✕** (exit) button stay at the top, and the current position and elapsed/remaining times are shown in the middle.
+  - **Side-by-Side Shuttle Wheel**: Located right next to the Track Pad for variable speed and direction. Center is **STOP**; slide up (`FWD ▲`) for forward speed and down (`▼ REV`) for reverse. Tap the **Hold / Spring** button below the wheel to choose whether it holds the speed you dial or springs back to **STOP** when you lift your finger.
+  - **Full Screen mode**: Tap **Full Screen** to expand both the Track Pad and Shuttle Wheel to fill the entire screen—ideal for iPhones and heavy manual scrolling. A **PLAY/PAUSE** button, sensitivity toggle, and **✕** (exit) button stay at the top, with position % and elapsed/remaining times in the center.
 - **Prompter Font − / +**: Make the text on every Prompter Display smaller or larger (28–220px) directly from the remote.
 - **Jump to Cue**: Tap any cue chip (`INTRO`, `CAMERA 2`, etc.) to jump all displays directly to that section.
 - **Rundown Navigation**: If opened from a Show Rundown, use **Prev Segment / Next Segment** at the bottom to advance the entire studio to the next script.
